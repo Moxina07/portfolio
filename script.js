@@ -7,16 +7,57 @@ document.addEventListener('DOMContentLoaded', () => {
 
     let currentFilter = 'all';
 
+    // API mavjud bo'lmaganda (masalan, GitHub Pages'da) loyihalar uchun zaxira ro'yxat
+    const FALLBACK_PROJECTS = [
+        {
+            category: 'web', badge_text: 'Web Sayt', badge_class: '',
+            title: 'Grand Registon Hotel',
+            description: 'Mehmonxona xizmatlari va xonalarni onlayn bron qilish tizimi. PHP va MySQL bazasiga ulangan.',
+            tech_stack: 'HTML, CSS, JS, PHP, MySQL', project_url: '#',
+            image_url: 'https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=800&q=80'
+        },
+        {
+            category: 'web', badge_text: 'Web Sayt', badge_class: '',
+            title: 'Edu-Kutubxona Tizimi',
+            description: 'Elektron va an’anaviy kutubxona katalogi, kitoblarni onlayn band qilish va qoldiqni hisoblash.',
+            tech_stack: 'HTML, CSS, JS, PHP, MySQL', project_url: '#',
+            image_url: 'https://images.unsplash.com/photo-1507842217343-583bb7270b66?auto=format&fit=crop&w=800&q=80'
+        },
+        {
+            category: 'desktop', badge_text: 'Desktop (C++)', badge_class: 'badge-gold',
+            title: 'Sport Mashg‘ulotlari Kundaligi',
+            description: 'Qt Creator va C++ yordamida yaratilgan shaxsiy mashg‘ulotlar va natijalarni kuzatish dasturi.',
+            tech_stack: 'C++, Qt 6, SQLite', project_url: '#',
+            image_url: 'https://images.unsplash.com/photo-1517836357463-d25dfeac3438?auto=format&fit=crop&w=800&q=80'
+        },
+        {
+            category: 'cyber', badge_text: 'Kiberxavfsizlik', badge_class: 'badge-cyber',
+            title: 'Network & PE Analyzer Lab',
+            description: 'Tarmoq portlarini tahlil qilish va binar fayllarni reverse-engineering qilish bo‘yicha laboratoriya ishlari.',
+            tech_stack: 'Linux, Nmap, IDA, C', project_url: '#',
+            image_url: 'https://images.unsplash.com/photo-1550751827-4bd374c3f58b?auto=format&fit=crop&w=800&q=80'
+        }
+    ];
+
+    async function fetchApi(url, options) {
+        const res = await fetch(url, options);
+        const text = await res.text();
+        // PHP server javob bermasa (GitHub Pages'da xom PHP kodi qaytadi), xatolik sifatida qaramiz
+        return JSON.parse(text);
+    }
+
     // 1. Loyihalarni PHP/MySQL dan yuklash
     async function loadProjects() {
         try {
-            const res = await fetch('api.php?action=projects');
-            const json = await res.json();
+            const json = await fetchApi('api.php?action=projects');
             if (json.status === 'success' && Array.isArray(json.data)) {
                 renderProjects(json.data);
+            } else {
+                renderProjects(FALLBACK_PROJECTS);
             }
         } catch (err) {
-            console.error('Loyihalarni yuklashda xatolik:', err);
+            // XAMPP mavjud bo'lmasa (masalan, GitHub Pages) statik ro'yxatni ko'rsatamiz
+            renderProjects(FALLBACK_PROJECTS);
         }
     }
 
@@ -66,8 +107,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // 3. Bazadagi xabarlarni yuklash
     async function loadMessages() {
         try {
-            const res = await fetch('api.php?action=messages');
-            const json = await res.json();
+            const json = await fetchApi('api.php?action=messages');
             if (json.status === 'success') {
                 if (json.data.length === 0) {
                     messagesTableBody.innerHTML = '<tr><td colspan="5" style="text-align:center;">Hozircha xabarlar mavjud emas.</td></tr>';
@@ -84,7 +124,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 `).join('');
             }
         } catch (err) {
-            messagesTableBody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:red;">XAMPP / MySQL ulanishini tekshiring!</td></tr>';
+            messagesTableBody.innerHTML = '<tr><td colspan="5" style="text-align:center;">Xabarlar faqat XAMPP (PHP + MySQL) muhitida ko‘rinadi.</td></tr>';
         }
     }
 
@@ -106,7 +146,14 @@ document.addEventListener('DOMContentLoaded', () => {
                 body: JSON.stringify(payload)
             });
 
-            const result = await response.json();
+            const raw = await response.text();
+            let result;
+            try {
+                result = JSON.parse(raw);
+            } catch (parseErr) {
+                alert("Xabar yuborish faqat XAMPP (Apache + MySQL) muhitida ishlaydi.");
+                return;
+            }
 
             if (result.status === 'success') {
                 const m = result.data;
@@ -123,7 +170,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 alert('Xatolik: ' + result.message);
             }
         } catch (err) {
-            alert("Server bilan aloqa o'rnatilmadi. XAMPP da Apache va MySQL yoqilganligini tekshiring.");
+            alert("Server bilan aloqa o'rnatilmadi. Sayt XAMPP (Apache va MySQL) muhitida ishlashi kerak.");
         }
     });
 
